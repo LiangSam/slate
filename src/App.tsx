@@ -694,6 +694,18 @@ function CanvasWorkspace() {
     [currentBoardId, pushUndoSnapshot]
   );
 
+  // 静默清理退出编辑时无任何内容的空便签（Scapple 同款体验）
+  const handleDeleteEmptyNode = useCallback(
+    (nodeId: string) => {
+      updateCurrentBoard((board) => ({
+        ...board,
+        nodes: board.nodes.filter((n) => n.id !== nodeId),
+        edges: board.edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
+      }));
+    },
+    [updateCurrentBoard]
+  );
+
   const handleFinishAutoEdit = useCallback(
     (nodeId: string) => {
       updateCurrentBoard((board) => ({
@@ -1964,6 +1976,7 @@ function CanvasWorkspace() {
   const nodeActionContextValue = useMemo(
     () => ({
       onTextChange: handleNodeTextChange,
+      onDeleteEmptyNode: handleDeleteEmptyNode,
       onFinishAutoEdit: handleFinishAutoEdit,
       onEnterChildBoard: handleEnterOrConvertChildBoard,
       onToggleMdCollapsed: handleToggleMdCollapsed,
@@ -1973,6 +1986,7 @@ function CanvasWorkspace() {
     }),
     [
       handleNodeTextChange,
+      handleDeleteEmptyNode,
       handleFinishAutoEdit,
       handleEnterOrConvertChildBoard,
       handleToggleMdCollapsed,

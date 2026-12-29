@@ -20,6 +20,7 @@ export interface WikiSuggestion {
 
 export interface NodeActionCallbacks {
   onTextChange: (nodeId: string, text: string) => void;
+  onDeleteEmptyNode: (nodeId: string) => void;
   onFinishAutoEdit: (nodeId: string) => void;
   onEnterChildBoard: (nodeId: string) => void;
   onToggleMdCollapsed: (nodeId: string) => void;
@@ -30,6 +31,7 @@ export interface NodeActionCallbacks {
 
 export const NodeActionsContext = React.createContext<NodeActionCallbacks>({
   onTextChange: () => {},
+  onDeleteEmptyNode: () => {},
   onFinishAutoEdit: () => {},
   onEnterChildBoard: () => {},
   onToggleMdCollapsed: () => {},
@@ -82,6 +84,7 @@ function renderTextWithWikilinks(
 export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNodeType>) {
   const {
     onTextChange,
+    onDeleteEmptyNode,
     onFinishAutoEdit,
     onEnterChildBoard,
     onToggleMdCollapsed,
@@ -187,6 +190,17 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
 
   const commitEdit = () => {
     setIsEditing(false);
+    const isEmptyOrdinaryNote =
+      !draft.trim() &&
+      data.theme !== 'group' &&
+      !data.mdTitle &&
+      !data.imageUrl &&
+      !data.linkUrl &&
+      !data.childBoardId;
+    if (isEmptyOrdinaryNote) {
+      onDeleteEmptyNode(id);
+      return;
+    }
     if (draft !== data.text) {
       onTextChange(id, draft);
     }
