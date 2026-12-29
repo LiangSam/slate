@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FileText, FolderOpen, Plus, Search, Upload, X } from 'lucide-react';
+import { useI18n } from '../i18n';
 
 export interface VaultFileEntry {
   name: string;
@@ -26,6 +27,7 @@ export function VaultDrawer({
   onPickLocalMdFiles,
   onInsertMdFile,
 }: VaultDrawerProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -46,7 +48,7 @@ export function VaultDrawer({
       <div className="vault-header">
         <div className="vault-title">
           <FolderOpen size={14} aria-hidden="true" />
-          <span>{vaultName || '本地笔记库'}</span>
+          <span>{vaultName || t.vaultDefaultTitle}</span>
         </div>
         <button
           type="button"
@@ -61,11 +63,11 @@ export function VaultDrawer({
       <div className="vault-actions">
         <button type="button" className="vault-action-btn" onClick={onPickDirectory}>
           <FolderOpen size={13} aria-hidden="true" />
-          <span>{vaultName ? '切换目录' : '挂载笔记目录'}</span>
+          <span>{vaultName ? t.switchFolder : t.mountFolder}</span>
         </button>
         <button type="button" className="vault-action-btn" onClick={onPickLocalMdFiles}>
           <Upload size={13} aria-hidden="true" />
-          <span>选 .md 文件</span>
+          <span>{t.pickMdFiles}</span>
         </button>
       </div>
 
@@ -77,8 +79,8 @@ export function VaultDrawer({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`搜索 ${files.length} 篇 Markdown 笔记...`}
-              aria-label="搜索本地笔记"
+              placeholder={t.searchNotes(files.length)}
+              aria-label={t.vaultDefaultTitle}
             />
           </div>
           <ul className="vault-list">
@@ -102,14 +104,14 @@ export function VaultDrawer({
               </li>
             ))}
             {filtered.length === 0 && (
-              <li className="vault-empty">没有找到匹配的笔记</li>
+              <li className="vault-empty">{t.noMatchingNotes}</li>
             )}
           </ul>
         </>
       ) : (
         <div className="vault-placeholder">
-          <p>挂载你的 <strong>FSNotes / Obsidian</strong> 文件夹（如 <code>myObsidian</code>），即可实时搜索并把本地 <code>.md</code> 笔记直接铺进画布。</p>
-          <p className="vault-tip">也可以直接从 Finder 把任意 <code>.md</code> 文件拖进画布窗口。</p>
+          <p>{t.vaultPlaceholder1}</p>
+          <p className="vault-tip">{t.vaultPlaceholder2}</p>
         </div>
       )}
     </aside>

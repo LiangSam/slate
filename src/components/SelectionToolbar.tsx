@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../i18n';
 import {
   AlignCenterHorizontal,
   AlignStartHorizontal,
@@ -81,6 +82,7 @@ export function SelectionToolbar({
   onUpdateEdge,
   onDeleteEdge,
 }: SelectionToolbarProps) {
+  const { t } = useI18n();
   const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
   const [linkDraft, setLinkDraft] = useState('');
   const linkInputRef = useRef<HTMLInputElement>(null);
@@ -107,7 +109,7 @@ export function SelectionToolbar({
     return (
       <div className="floating-toolbar-wrap">
         <div className="floating-toolbar" role="toolbar" aria-label="多选节点批量操作">
-          <span className="toolbar-count">已选 {ids.length}</span>
+          <span className="toolbar-count">{t.selectedCount(ids.length)}</span>
 
           <span className="toolbar-sep" role="separator" aria-orientation="vertical" />
 
@@ -164,7 +166,7 @@ export function SelectionToolbar({
               onClick={() => onAlignNodes(ids, 'stackVertical')}
             >
               <ListCollapse size={15} aria-hidden="true" />
-              <span>堆叠</span>
+              <span>{t.stack}</span>
             </button>
           </div>
 
@@ -174,22 +176,22 @@ export function SelectionToolbar({
             <button
               type="button"
               className="tb-btn"
-              aria-label="套细黑分组框"
-              title="生成一个刚好包住它们的细黑分组框"
+              aria-label={t.groupBox}
+              title={t.groupBox}
               onClick={() => onWrapNodesInGroup(ids)}
             >
               <BoxSelect size={15} aria-hidden="true" />
-              <span>分组框</span>
+              <span>{t.groupBox}</span>
             </button>
             <button
               type="button"
               className="tb-btn"
-              aria-label="打包为子画布"
-              title="将选中节点打包收进一个新子画布"
+              aria-label={t.packSubCanvas}
+              title={t.packSubCanvas}
               onClick={() => onPackNodesToSubBoard(ids)}
             >
               <FolderArchive size={15} aria-hidden="true" />
-              <span>打包子画布</span>
+              <span>{t.packSubCanvas}</span>
             </button>
           </div>
 
@@ -227,7 +229,7 @@ export function SelectionToolbar({
               type="url"
               className="inline-link-input"
               value={linkDraft}
-              placeholder="输入网址（留空按回车可移除）"
+              placeholder={t.linkPlaceholder}
               onChange={(e) => setLinkDraft(e.target.value)}
               onKeyDown={(e) => {
                 e.stopPropagation();
@@ -288,33 +290,33 @@ export function SelectionToolbar({
               onClick={() => onToggleChildBoard(singleNode.id)}
             >
               <Layers size={15} aria-hidden="true" />
-              <span>{hasChild ? '进入子画布' : '子画布'}</span>
+              <span>{hasChild ? t.enterSubCanvas : t.subCanvas}</span>
             </button>
 
             <button
               type="button"
               className="tb-btn"
               aria-pressed={Boolean(singleNode.data.linkUrl) || linkPopoverOpen}
-              aria-label="嵌入超链接"
-              title="嵌入或修改超链接"
+              aria-label={t.link}
+              title={t.link}
               onClick={() => {
                 setLinkDraft(singleNode.data.linkUrl ?? '');
                 setLinkPopoverOpen((v) => !v);
               }}
             >
               <Link2 size={15} aria-hidden="true" />
-              <span>链接</span>
+              <span>{t.link}</span>
             </button>
 
             <button
               type="button"
               className="tb-btn"
-              aria-label="向右延伸新节点"
-              title="向右新建相连节点 (Tab)"
+              aria-label={t.branch}
+              title={`${t.branch} (Tab)`}
               onClick={() => onBranchNode(singleNode.id)}
             >
               <GitBranch size={15} aria-hidden="true" />
-              <span>延伸</span>
+              <span>{t.branch}</span>
             </button>
           </div>
 
@@ -353,40 +355,40 @@ export function SelectionToolbar({
               onClick={() => onUpdateEdge(selectedEdge.id, { curve: 'smoothstep' })}
             >
               <CornerDownRight size={15} aria-hidden="true" />
-              <span>圆角折线</span>
+              <span>{t.smoothstep}</span>
             </button>
             <button
               type="button"
               className="tb-btn"
               aria-pressed={curve === 'step'}
-              aria-label="直角折线"
-              title="直角折线"
+              aria-label={t.step}
+              title={t.step}
               onClick={() => onUpdateEdge(selectedEdge.id, { curve: 'step' })}
             >
               <Waypoints size={15} aria-hidden="true" />
-              <span>直角</span>
+              <span>{t.step}</span>
             </button>
             <button
               type="button"
               className="tb-btn"
               aria-pressed={curve === 'bezier'}
-              aria-label="平滑曲线"
-              title="贝塞尔曲线"
+              aria-label={t.bezier}
+              title={t.bezier}
               onClick={() => onUpdateEdge(selectedEdge.id, { curve: 'bezier' })}
             >
               <Spline size={15} aria-hidden="true" />
-              <span>曲线</span>
+              <span>{t.bezier}</span>
             </button>
             <button
               type="button"
               className="tb-btn"
               aria-pressed={curve === 'straight'}
-              aria-label="直线"
-              title="直线（Scapple 经典风格）"
+              aria-label={t.straight}
+              title={t.straight}
               onClick={() => onUpdateEdge(selectedEdge.id, { curve: 'straight' })}
             >
               <Minus size={15} aria-hidden="true" />
-              <span>直线</span>
+              <span>{t.straight}</span>
             </button>
           </div>
 
@@ -397,8 +399,8 @@ export function SelectionToolbar({
               type="button"
               className="tb-btn"
               aria-pressed={lineStyle === 'dashed'}
-              aria-label="切换虚线"
-              title="切换实线 / 虚线"
+              aria-label={t.dashed}
+              title={t.dashed}
               onClick={() =>
                 onUpdateEdge(selectedEdge.id, {
                   lineStyle: lineStyle === 'dashed' ? 'solid' : 'dashed',
@@ -406,7 +408,7 @@ export function SelectionToolbar({
               }
             >
               <SquareDashed size={15} aria-hidden="true" />
-              <span>虚线</span>
+              <span>{t.dashed}</span>
             </button>
 
             <button
@@ -451,7 +453,7 @@ export function SelectionToolbar({
             onClick={() => onUpdateEdge(selectedEdge.id, { autoEditLabel: true })}
           >
             <Tag size={15} aria-hidden="true" />
-            <span>标注</span>
+            <span>{t.label}</span>
           </button>
 
           <button

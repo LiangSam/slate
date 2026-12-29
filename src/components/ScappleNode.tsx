@@ -10,6 +10,7 @@ import {
   Link2,
 } from 'lucide-react';
 import type { ScappleNode as ScappleNodeType } from '../types';
+import { useI18n } from '../i18n';
 import { MarkdownBody } from './MarkdownBody';
 
 export interface WikiSuggestion {
@@ -82,6 +83,7 @@ function renderTextWithWikilinks(
 }
 
 export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNodeType>) {
+  const { t } = useI18n();
   const {
     onTextChange,
     onDeleteEmptyNode,
@@ -269,7 +271,7 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
           className={`connect-target-badge ${data.connectPreviewStyle === 'solid' ? 'is-solid' : ''}`}
           aria-hidden="true"
         >
-          {data.connectPreviewStyle === 'solid' ? '松手连实线箭头' : '松手连虚线（⌘ 连实线）'}
+          {data.connectPreviewStyle === 'solid' ? t.dropSolid : t.dropDashed}
         </div>
       )}
 
@@ -339,7 +341,10 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
           />
         ) : (
           <div className="md-card-scroll nowheel">
-            <MarkdownBody content={data.text} />
+            <MarkdownBody
+              content={data.text}
+              onOpenWikilink={(title) => onOpenWikilink(id, title)}
+            />
           </div>
         ))
       ) : isEditing ? (
@@ -434,12 +439,12 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
                 )}
                 <span className="wiki-opt-label">{item.label}</span>
                 <span className="wiki-opt-tag">
-                  {item.source === 'vault' ? '本地笔记' : '画布节点'}
+                  {item.source === 'vault' ? t.wikiLocal : t.wikiNode}
                 </span>
               </button>
             ))
           ) : (
-            <div className="wikilink-empty">无匹配项（可先挂载「笔记库」）</div>
+            <div className="wikilink-empty">{t.wikiEmpty}</div>
           )}
         </div>
       )}
@@ -477,7 +482,7 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
           }}
         >
           <Layers size={11} aria-hidden="true" />
-          <span>子画布 · {data.childCount ?? 0}</span>
+          <span>{t.subCanvasChip(data.childCount ?? 0)}</span>
           <ArrowDownRight size={11} aria-hidden="true" />
         </button>
       )}

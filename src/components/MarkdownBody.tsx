@@ -1,12 +1,17 @@
 import React from 'react';
+import { Link2 } from 'lucide-react';
+import { useI18n } from '../i18n';
 
 /**
- * 极简零依赖 Markdown 渲染器（安全转义，纯 React 节点，无 dangerouslySetInnerHTML）
+ * 极简零依赖 Markdown 渲染器（支持 [[双链]] 胶囊、行内代码、粗体、链接、标题、引用、列表）
  */
-function renderInline(text: string): React.ReactNode[] {
+function renderInline(
+  text: string,
+  onOpenWikilink?: (title: string) => void
+): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
-  // 匹配行内代码 `...`、粗体 **...**、Markdown 链接 [label](url)、裸链接 https://...
-  const tokenRe = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\)|https?:\/\/[^\s)]+)/g;
+  const tokenRe =
+    /(?:\[\[([^\[\]\n]+)\]\]|【【([^【】\n]+)】】|`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\)|https?:\/\/[^\s)]+)/g;
   let lastIdx = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -16,7 +21,25 @@ function renderInline(text: string): React.ReactNode[] {
       nodes.push(text.slice(lastIdx, match.index));
     }
     const token = match[0];
-    if (token.startsWith('`') && token.endsWith('`')) {
+    if (match[1] || match[2]) {
+      const title = (match[1] || match[2]).trim();
+      nodes.push(
+        <button
+          key={key++}
+          type="button"
+          className="wikilink-pill nodrag"
+          title={title}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenWikilink?.(title);
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
+          <Link2 size={10} aria-hidden="true" />
+          <span>{title}</span>
+        </button>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push(
         <code key={key++} className="md-inline-code">
           {token.slice(1, -1)}
@@ -65,11 +88,17 @@ function renderInline(text: string): React.ReactNode[] {
   return nodes;
 }
 
-export function MarkdownBody({ content }: { content: string }) {
-  // 去掉可选的 YAML frontmatter（博客 / Obsidian 笔记常见）
+export function MarkdownBody({
+  content,
+  onOpenWikilink,
+}: {
+  content: string;
+  onOpenWikilink?: (title: string) => void;
+}) {
+  const { t } = useI18n();
   const cleaned = content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').trim();
   if (!cleaned) {
-    return <div className="md-empty">（空文档，双击可编辑）</div>;
+    return <div className="md-empty">{t.mdEmpty}</div>;
   }
 
   const lines = cleaned.split(/\r?\n/);
@@ -85,21 +114,18 @@ export function MarkdownBody({ content }: { content: string }) {
       continue;
     }
 
-    // 标题 H1 - H3
     const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
-      const cls = `md-h md-h${level}`;
       blocks.push(
-        <div key={key++} className={cls}>
-          {renderInline(headingMatch[2])}
+        <div key={key++} className={`md-h md-h${level}`}>
+          {renderInline(headingMatch[2], onOpenWikilink)}
         </div>
       );
       i++;
       continue;
     }
 
-    // 引用块
     if (line.trimStart().startsWith('>')) {
       const quoteLines: string[] = [];
       while (i < lines.length && lines[i].trimStart().startsWith('>')) {
@@ -108,13 +134,12 @@ export function MarkdownBody({ content }: { content: string }) {
       }
       blocks.push(
         <blockquote key={key++} className="md-quote">
-          {renderInline(quoteLines.join(' '))}
+          {renderInline(quoteLines.join(' '), onOpenWikilink)}
         </blockquote>
       );
       continue;
     }
 
-    // 无序列表
     if (/^\s*[-*+]\s+/.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
@@ -124,14 +149,13 @@ export function MarkdownBody({ content }: { content: string }) {
       blocks.push(
         <ul key={key++} className="md-list">
           {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
+            <li key={idx}>{renderInline(item, onOpenWikilink)}</li>
           ))}
         </ul>
       );
       continue;
     }
 
-    // 代码块 ```
     if (line.trimStart().startsWith('```')) {
       const codeLines: string[] = [];
       i++;
@@ -148,7 +172,6 @@ export function MarkdownBody({ content }: { content: string }) {
       continue;
     }
 
-    // 普通段落
     const paraLines: string[] = [];
     while (
       i < lines.length &&
@@ -163,7 +186,7 @@ export function MarkdownBody({ content }: { content: string }) {
     }
     blocks.push(
       <p key={key++} className="md-p">
-        {renderInline(paraLines.join('\n'))}
+        {renderInline(paraLines.join('\n'), onOpenWikilink)}
       </p>
     );
   }

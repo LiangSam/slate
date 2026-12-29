@@ -22,6 +22,13 @@ import {
 } from './components/ScappleNode';
 import { SelectionToolbar, type AlignAction } from './components/SelectionToolbar';
 import { VaultDrawer, type VaultFileEntry } from './components/VaultDrawer';
+import {
+  I18nContext,
+  LOCALE_STORAGE_KEY,
+  MESSAGES,
+  detectInitialLocale,
+  type Locale,
+} from './i18n';
 import { createBlankWorkspace, createDemoWorkspace } from './store/initialData';
 import type {
   BoardData,
@@ -132,6 +139,20 @@ function CanvasWorkspace() {
   const { screenToFlowPosition, getIntersectingNodes, fitView, zoomTo } =
     useReactFlow<ScappleNode, ScappleEdge>();
   const { zoom } = useViewport();
+  const [locale, setLocale] = useState<Locale>(detectInitialLocale);
+  const t = MESSAGES[locale];
+  const toggleLocale = useCallback(() => {
+    setLocale((prev) => {
+      const next: Locale = prev === 'zh' ? 'en' : 'zh';
+      try {
+        localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+  const i18nValue = useMemo(() => ({ locale, t, toggleLocale }), [locale, t, toggleLocale]);
 
   const [doc, setDoc] = useState<WorkspaceDocument>(loadInitialDocument);
   const [currentBoardId, setCurrentBoardId] = useState<string>(() => loadInitialDocument().rootBoardId);
@@ -2055,6 +2076,7 @@ function CanvasWorkspace() {
   );
 
   return (
+    <I18nContext.Provider value={i18nValue}>
     <div
       className="app-shell"
       onDragOver={(e) => {
@@ -2081,18 +2103,14 @@ function CanvasWorkspace() {
 
       {/* 原生 Popover 快捷键速查（点击底部 ? 呼出） */}
       <div id="shortcuts-popover" popover="auto" className="shortcuts-popover">
-        <h3>Slate 快捷键</h3>
+        <h3>{t.shortcutsTitle}</h3>
         <ul>
-          <li><kbd>双击空白</kbd><span>原地新建无框便签</span></li>
-          <li><kbd>左键拖空白</kbd><span>框选多个节点（可批量对齐/堆叠）</span></li>
-          <li><kbd>按住 Space + 拖动</kbd><span>抓手平移画布</span></li>
-          <li><kbd>拖到另一节点上</kbd><span>连虚线并弹回（再拖断开）</span></li>
-          <li><kbd>⌘ + 拖到另一节点上</kbd><span>连带箭头的实线</span></li>
-          <li><kbd>双击连线</kbd><span>在线上原位打标注（折线可拖中点）</span></li>
-          <li><kbd>[[ 或 【【</kbd><span>编辑时联想本地笔记 / 节点双链</span></li>
-          <li><kbd>Tab / ⌘+Enter</kbd><span>向右延伸 / 向下堆叠新便签</span></li>
-          <li><kbd>⌘+G / ⌘+↓ / ⌘+↑</kbd><span>转为子画布 / 钻入 / 返回上层</span></li>
-          <li><kbd>⌘+N / ⌘+O / ⌘+S</kbd><span>新建独立窗口 / 打开 / 原地保存</span></li>
+          {t.shortcuts.map(([k, desc]) => (
+            <li key={k}>
+              <kbd>{k}</kbd>
+              <span>{desc}</span>
+            </li>
+          ))}
         </ul>
       </div>
 
@@ -2199,7 +2217,7 @@ function CanvasWorkspace() {
         {/* 空白画布时的极简克制引导 + 最近打开列表（外层透传鼠标事件，不影响任意处双击新建） */}
         {currentBoard.nodes.length === 0 && (
           <div className="empty-canvas-overlay">
-            <div className="empty-canvas-hint">双击任意处新建便签 · 或拖入 .slate / .scap / .md 文件</div>
+            <div className="empty-canvas-hint">{t.emptyHint}</div>
             <div className="empty-canvas-actions">
               <button
                 type="button"
@@ -2209,19 +2227,19 @@ function CanvasWorkspace() {
                   else handleTriggerOpenFile();
                 }}
               >
-                打开文件 (⌘O)
+                {t.openFileBtn}
               </button>
               <button
                 type="button"
                 className="empty-action-btn"
                 onClick={() => setVaultOpen(true)}
               >
-                挂载本地笔记库
+                {t.mountVaultBtn}
               </button>
             </div>
             {recentFiles.length > 0 && (
               <div className="empty-recent-box">
-                <div className="empty-recent-title">最近打开</div>
+                <div className="empty-recent-title">{t.recentTitle}</div>
                 <ul className="empty-recent-list">
                   {recentFiles.map((item) => (
                     <li key={item.path}>
@@ -2271,8 +2289,9 @@ function CanvasWorkspace() {
               onEdgeDoubleClick={(_e, edge) => {
                 handleUpdateEdge(edge.id, { autoEditLabel: true });
               }}
-              fitView
-              fitViewOptions={{ padding: 0.16 }}
+              defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+              fitView={currentBoard.nodes.length > 3}
+              fitViewOptions={{ padding: 0.12, maxZoom: 1 }}
               zoomOnDoubleClick={false}
               panOnScroll
               panOnDrag={isSpacePanning ? true : [1]}
@@ -2321,34 +2340,24 @@ function CanvasWorkspace() {
         </p>
       </main>
 
-      {/* Scapple 同款极简底部状态栏（26px 高，零存在感） */}
+      {/* Scapple 同款极简底部状态栏（中英文无缝切换 + 100% 锐利缩放复位） */}
       <footer className="status-footer">
         <div className="footer-left">
           <button
             type="button"
             className={`footer-link ${vaultOpen ? 'is-active' : ''}`}
             onClick={() => setVaultOpen((v) => !v)}
-            title="打开或关闭本地 Markdown 笔记库 (⌘⇧B)"
+            title="⌘⇧B"
           >
-            笔记库
+            {t.vault}
           </button>
           {!nativeMac && (
             <>
-              <button
-                type="button"
-                className="footer-link"
-                onClick={handleTriggerOpenFile}
-                title="打开本地画布或 .scap 文件 (⌘O)"
-              >
-                打开
+              <button type="button" className="footer-link" onClick={handleTriggerOpenFile}>
+                {t.open}
               </button>
-              <button
-                type="button"
-                className="footer-link"
-                onClick={handleExportSvg}
-                title="保存为 .scapflow.svg (⌘S)"
-              >
-                保存
+              <button type="button" className="footer-link" onClick={handleExportSvg}>
+                {t.save}
               </button>
             </>
           )}
@@ -2356,19 +2365,19 @@ function CanvasWorkspace() {
             type="button"
             className="footer-link"
             onClick={handleCopyMarkdown}
-            title="复制为 Markdown 大纲 (⌘⇧M)"
+            title="⌘⇧M"
           >
-            导出 MD
+            {t.exportMd}
           </button>
         </div>
 
         <div className="footer-center">
-          {currentBoard.nodes.filter((n) => n.data.theme !== 'group').length} notes
+          {t.notesCount(currentBoard.nodes.filter((n) => n.data.theme !== 'group').length)}
         </div>
 
         <div className="footer-right">
-          <label className="zoom-slider-wrap" title="缩放画布">
-            <span>Zoom:</span>
+          <label className="zoom-slider-wrap" title={t.zoom}>
+            <span>{Math.round(zoom * 100)}%</span>
             <input
               type="range"
               min={0.25}
@@ -2376,22 +2385,31 @@ function CanvasWorkspace() {
               step={0.05}
               value={Math.min(2, Math.max(0.25, zoom))}
               onChange={(e) => zoomTo(Number(e.target.value), { duration: 0 })}
-              aria-label="画布缩放比例"
+              aria-label={t.zoom}
             />
           </label>
           <button
             type="button"
             className="footer-reset-btn"
-            onClick={() => fitView({ padding: 0.16, duration: 200 })}
-            title="适配整张画布视野"
+            onClick={() => zoomTo(1, { duration: 160 })}
+            onDoubleClick={() => fitView({ padding: 0.12, maxZoom: 1, duration: 200 })}
+            title="单击恢复 100% 锐利视图，双击适配全图"
           >
-            Reset
+            {t.resetZoom}
+          </button>
+          <button
+            type="button"
+            className="footer-lang-btn"
+            onClick={toggleLocale}
+            title="Switch Language / 切换中英文"
+          >
+            {locale === 'zh' ? 'EN' : '中'}
           </button>
           <button
             type="button"
             className="footer-help-btn"
-            aria-label="快捷键说明"
-            title="快捷键说明"
+            aria-label={t.shortcutsTitle}
+            title={t.shortcutsTitle}
             popoverTarget="shortcuts-popover"
           >
             <HelpCircle size={13} aria-hidden="true" />
@@ -2399,6 +2417,7 @@ function CanvasWorkspace() {
         </div>
       </footer>
     </div>
+    </I18nContext.Provider>
   );
 }
 
