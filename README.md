@@ -19,7 +19,7 @@
 - **本地 Markdown 笔记融合**：支持挂载本地 FSNotes / Obsidian 笔记目录，搜索并嵌入可折叠 Markdown 卡片；编辑便签时输入 `[[` 或 `【【` 自动联想本地笔记与画布节点双链。
 - **原生 macOS 文档体验**：
   - 一窗一档，支持系统原生 `Name / Tags / Where / Locked` 标题栏面板与「窗口 → 合并所有窗口」；
-  - 专属半私有格式 `.slate`（2x Retina PNG + `iTXt` 内嵌无损画布数据），双击默认用 Slate 打开、Finder 按空格直接预览；
+  - 专属半私有格式 `.slate`（轻巧纯矢量 SVG + 内嵌无损 JSON 数据），内置原生 `SlateQuickLook.appex` 扩展：双击默认用 Slate 打开，Finder 按空格铺满纸面无级矢量预览；
   - 原生兼容导入 `.scap`（Scapple 文件）与一键导出 Markdown 大纲。
 
 ## 常用快捷键

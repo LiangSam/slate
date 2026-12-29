@@ -240,11 +240,11 @@ final class CanvasDocument: NSDocument, WKScriptMessageHandler, WKNavigationDele
     }
 
     override class var readableTypes: [String] {
-        return ["com.bob.slate.document", "Slate Canvas", "Scapple Document", "public.svg-image", "SVG Canvas"]
+        return ["com.bob.slate.canvas", "Slate Canvas", "Scapple Document", "public.svg-image", "SVG Canvas"]
     }
 
     override class var writableTypes: [String] {
-        return ["com.bob.slate.document"]
+        return ["com.bob.slate.canvas"]
     }
 
     override func fileNameExtension(forType typeName: String, saveOperation: NSDocument.SaveOperationType) -> String? {
@@ -324,7 +324,7 @@ final class CanvasDocument: NSDocument, WKScriptMessageHandler, WKNavigationDele
         }
     }
 
-    // 写入 .scapflow（高清 2x PNG + iTXt 内嵌完整数据：Finder 按空格全屏大预览，双击用 ScapFlow 无损编辑）
+    // 写入纯净轻巧的矢量 .slate（SVG + <metadata> JSON，由内置 SlateQuickLook.appex 全屏矢量预览）
     override func data(ofType typeName: String) throws -> Data {
         let svgToSave = latestSvgContent.isEmpty
             ? """
@@ -334,10 +334,6 @@ final class CanvasDocument: NSDocument, WKScriptMessageHandler, WKNavigationDele
             </svg>
             """
             : latestSvgContent
-
-        if let pngData = ScapflowPngCodec.encode(svgString: svgToSave) {
-            return pngData
-        }
         return svgToSave.data(using: .utf8)!
     }
 
