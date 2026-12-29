@@ -422,7 +422,24 @@ final class CanvasDocument: NSDocument, WKScriptMessageHandler, WKNavigationDele
                 }
             }
         case "trigger-open-dialog":
-            NSDocumentController.shared.openDocument(nil)
+            let shouldCloseBlank = (self.fileURL == nil && !self.isDocumentEdited)
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = false
+            panel.allowsMultipleSelection = true
+            NSDocumentController.shared.beginOpenPanel(panel, forTypes: CanvasDocument.readableTypes) { result in
+                guard result == NSApplication.ModalResponse.OK.rawValue else { return }
+                let urls = panel.urls
+                guard !urls.isEmpty else { return }
+                for url in urls {
+                    NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, _ in }
+                }
+                if shouldCloseBlank {
+                    DispatchQueue.main.async {
+                        self.close()
+                    }
+                }
+            }
         case "open-external":
             if let urlStr = body["url"] as? String, let url = URL(string: urlStr) {
                 NSWorkspace.shared.open(url)
