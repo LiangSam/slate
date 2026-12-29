@@ -273,24 +273,25 @@ button:focus-visible {
   pointer-events: none;
 }
 
-/* 主题配色：plain 为 Scapple 默认无框纯字风格，其余为克制低饱和色 */
+/* 主题配色：plain 为 Scapple 默认无框纯字风格，编辑态极克制微圆角细框 */
 .scapple-node.theme-plain {
   background: transparent;
   border-color: transparent;
+  border-radius: 5px;
   box-shadow: none;
-  padding: 4px 7px;
+  padding: 3px 6px;
 }
 
 .scapple-node.theme-plain.is-selected {
-  background: rgba(255, 255, 255, 0.45);
-  border-color: rgba(59, 110, 165, 0.55);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  background: rgba(255, 255, 255, 0.35);
+  border-color: rgba(59, 110, 165, 0.45);
+  box-shadow: 0 0 0 1.5px var(--accent-soft);
 }
 
 .scapple-node.theme-plain.is-editing {
-  background: rgba(255, 255, 255, 0.7);
-  border-color: rgba(59, 110, 165, 0.55);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(59, 110, 165, 0.45);
+  box-shadow: 0 0 0 1.5px var(--accent-soft);
 }
 
 .scapple-node.theme-amber {
@@ -355,12 +356,12 @@ button:focus-visible {
   font-size: 12.5px;
 }
 
-/* CSS Grid 镜像自适应输入框：随字数自动伸缩宽与高，像 Scapple 一样紧凑 */
+/* CSS Grid 镜像自适应输入框：无文字时只占极窄光标宽，随打字实时伸缩 */
 .scapple-edit-sizer {
   display: inline-grid;
   vertical-align: top;
   align-items: stretch;
-  min-width: 2.5em;
+  min-width: 12px;
   max-width: 240px;
 }
 

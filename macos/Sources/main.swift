@@ -286,6 +286,7 @@ final class CanvasDocument: NSDocument, WKScriptMessageHandler, WKNavigationDele
         wv.setValue(false, forKey: "drawsBackground")
 
         window.contentView = wv
+        window.makeFirstResponder(wv)
         self.webView = wv
 
         let wc = NSWindowController(window: window)

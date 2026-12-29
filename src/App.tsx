@@ -189,7 +189,9 @@ function CanvasWorkspace() {
       setHistoryPast({});
       setHistoryFuture({});
       if (toastMsg) showToast(toastMsg);
-      window.setTimeout(() => fitView({ padding: 0.14, duration: 220 }), 60);
+      // 等待节点完成真实宽高测量后再适配视野，避免左右裁切
+      window.setTimeout(() => fitView({ padding: 0.08, duration: 180 }), 80);
+      window.setTimeout(() => fitView({ padding: 0.08, duration: 160 }), 260);
     },
     [fitView, showToast]
   );
@@ -511,14 +513,43 @@ function CanvasWorkspace() {
     [connectPreviewStyle, connectTargetId, pushUndoSnapshot, toggleOrCreateEdge, updateCurrentBoard]
   );
 
-  // 双击空白画布直接新建便签（默认 Scapple 无框纯文字风格，紧贴光标落点）
+  // 清理画布上所有残留的空普通便签（兜底防残留）
+  const pruneEmptyNotes = useCallback(
+    (exceptId?: string) => {
+      updateCurrentBoard((board) => {
+        const emptyIds = new Set(
+          board.nodes
+            .filter(
+              (n) =>
+                n.id !== exceptId &&
+                !n.data.text.trim() &&
+                n.data.theme !== 'group' &&
+                !n.data.mdTitle &&
+                !n.data.imageUrl &&
+                !n.data.linkUrl &&
+                !n.data.childBoardId
+            )
+            .map((n) => n.id)
+        );
+        if (emptyIds.size === 0) return board;
+        return {
+          ...board,
+          nodes: board.nodes.filter((n) => !emptyIds.has(n.id)),
+          edges: board.edges.filter((e) => !emptyIds.has(e.source) && !emptyIds.has(e.target)),
+        };
+      });
+    },
+    [updateCurrentBoard]
+  );
+
+  // 双击空白画布直接新建便签（默认 Scapple 无框纯文字风格，紧贴光标落点，同时清理其他空壳）
   const createNoteAt = useCallback(
     (x: number, y: number, overrides?: Partial<ScappleNode['data']>) => {
       const id = makeId('node');
       const newNode: ScappleNode = {
         id,
         type: 'scappleNote',
-        position: { x: x - 20, y: y - 16 },
+        position: { x: x - 12, y: y - 14 },
         selected: true,
         data: {
           text: '',
@@ -528,10 +559,23 @@ function CanvasWorkspace() {
         },
       };
       updateCurrentBoard(
-        (board) => ({
-          ...board,
-          nodes: [...board.nodes.map((n) => ({ ...n, selected: false })), newNode],
-        }),
+        (board) => {
+          const keptNodes = board.nodes.filter(
+            (n) =>
+              n.data.text.trim() ||
+              n.data.theme === 'group' ||
+              n.data.mdTitle ||
+              n.data.imageUrl ||
+              n.data.linkUrl ||
+              n.data.childBoardId
+          );
+          const keptIds = new Set(keptNodes.map((n) => n.id));
+          return {
+            ...board,
+            nodes: [...keptNodes.map((n) => ({ ...n, selected: false })), newNode],
+            edges: board.edges.filter((e) => keptIds.has(e.source) && keptIds.has(e.target)),
+          };
+        },
         true
       );
       return id;
@@ -543,6 +587,7 @@ function CanvasWorkspace() {
     (e: React.MouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement;
       if (!target.classList.contains('react-flow__pane')) return;
+      e.preventDefault();
       const pos = screenToFlowPosition({ x: e.clientX, y: e.clientY });
       createNoteAt(pos.x, pos.y);
     },
@@ -2221,6 +2266,8 @@ function CanvasWorkspace() {
               onNodeDragStart={onNodeDragStart}
               onNodeDrag={onNodeDrag}
               onNodeDragStop={onNodeDragStop}
+              onPaneClick={() => pruneEmptyNotes()}
+              onNodeClick={(_e, node) => pruneEmptyNotes(node.id)}
               onEdgeDoubleClick={(_e, edge) => {
                 handleUpdateEdge(edge.id, { autoEditLabel: true });
               }}
@@ -2243,7 +2290,15 @@ function CanvasWorkspace() {
         </NodeActionsContext.Provider>
 
         <SelectionToolbar
-          selectedNodes={selectedNodes}
+          selectedNodes={
+            selectedNodes.length === 1 &&
+            !selectedNodes[0].data.text.trim() &&
+            selectedNodes[0].data.theme === 'plain' &&
+            !selectedNodes[0].data.imageUrl &&
+            !selectedNodes[0].data.linkUrl
+              ? []
+              : selectedNodes
+          }
           selectedEdge={singleSelectedEdge}
           onChangeNodesTheme={handleChangeNodesTheme}
           onToggleChildBoard={handleEnterOrConvertChildBoard}

@@ -111,13 +111,22 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
   }, [data.autoEdit, id, onFinishAutoEdit]);
 
   useEffect(() => {
-    if (isEditing && textareaRef.current) {
+    if (!isEditing) return;
+    const focusInput = () => {
       const el = textareaRef.current;
-      el.focus();
+      if (!el) return;
+      el.focus({ preventScroll: true });
       const len = el.value.length;
       el.setSelectionRange(len, len);
       setCursorPos(len);
-    }
+    };
+    focusInput();
+    const raf = requestAnimationFrame(focusInput);
+    const t = window.setTimeout(focusInput, 60);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
   }, [isEditing]);
 
   // 检测光标前是否输入了 [[ 或 【【 触发双链自动补全
@@ -206,8 +215,6 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
     }
   };
 
-  const lines = (data.text || '').split('\n');
-  const hasMultipleLines = lines.length > 1;
   const isGroup = data.theme === 'group';
   const isMarkdownCard = Boolean(data.mdTitle);
   const hasChildBoard = Boolean(data.childBoardId);
@@ -336,22 +343,35 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
           </div>
         ))
       ) : isEditing ? (
-        <div className="scapple-edit-sizer" data-value={draft || (isGroup ? '分组名称...' : '输入...')}>
+        <div
+          className="scapple-edit-sizer"
+          data-value={draft || (isGroup ? '分组' : ' ')}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
           <textarea
             ref={textareaRef}
             className="scapple-node-textarea nodrag nowheel"
             value={draft}
-            placeholder={isGroup ? '分组名称...' : '输入...（打 [[ 可插双链）'}
+            placeholder={isGroup ? '分组名称' : ''}
             rows={1}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setCursorPos(e.currentTarget.selectionStart ?? draft.length);
+            }}
             onChange={(e) => {
               setDraft(e.target.value);
               setCursorPos(e.target.selectionStart ?? e.target.value.length);
             }}
-            onClick={(e) => setCursorPos(e.currentTarget.selectionStart ?? draft.length)}
             onKeyUp={(e) => setCursorPos(e.currentTarget.selectionStart ?? draft.length)}
             onBlur={() => {
-              // 略微延迟以便点击双链候选菜单项生效
-              window.setTimeout(commitEdit, 120);
+              // 若正在点双链补全菜单项，稍微等待 mouseDown 生效
+              window.setTimeout(() => {
+                if (document.activeElement !== textareaRef.current) {
+                  commitEdit();
+                }
+              }, 90);
             }}
             onKeyDown={(e) => {
               e.stopPropagation();
@@ -382,18 +402,7 @@ export function ScappleNodeComponent({ id, data, selected }: NodeProps<ScappleNo
       ) : (
         <div className="scapple-node-content">
           {!data.text.trim() ? (
-            <span className="scapple-node-placeholder">
-              {isGroup ? '双击命名分组' : '双击输入文字'}
-            </span>
-          ) : hasMultipleLines ? (
-            <>
-              <div className="scapple-node-title">
-                {renderTextWithWikilinks(lines[0], id, onOpenWikilink)}
-              </div>
-              <div className="scapple-node-body">
-                {renderTextWithWikilinks(lines.slice(1).join('\n'), id, onOpenWikilink)}
-              </div>
-            </>
+            isGroup ? <span className="scapple-node-placeholder">分组</span> : null
           ) : (
             <div className="scapple-node-single">
               {renderTextWithWikilinks(data.text, id, onOpenWikilink)}
