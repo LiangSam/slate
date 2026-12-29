@@ -141,6 +141,14 @@ function CanvasWorkspace() {
   const { zoom } = useViewport();
   const [locale, setLocale] = useState<Locale>(detectInitialLocale);
   const t = MESSAGES[locale];
+  const setLocaleSafe = useCallback((next: Locale) => {
+    setLocale(next);
+    try {
+      localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
   const toggleLocale = useCallback(() => {
     setLocale((prev) => {
       const next: Locale = prev === 'zh' ? 'en' : 'zh';
@@ -1892,6 +1900,8 @@ function CanvasWorkspace() {
 
         if (action === 'export-md') handleCopyMarkdown();
         else if (action === 'toggle-vault') setVaultOpen((v) => !v);
+        else if (action === 'lang-zh') setLocaleSafe('zh');
+        else if (action === 'lang-en') setLocaleSafe('en');
         else if (action === 'select-all') handleSelectAll();
         else if (action === 'undo') {
           if (inInput) document.execCommand('undo');
@@ -1919,6 +1929,7 @@ function CanvasWorkspace() {
     handleUndo,
     loadDocumentIntoCurrentWindow,
     nativeMac,
+    setLocaleSafe,
     showToast,
   ]);
 
@@ -2377,7 +2388,7 @@ function CanvasWorkspace() {
 
         <div className="footer-right">
           <label className="zoom-slider-wrap" title={t.zoom}>
-            <span>{Math.round(zoom * 100)}%</span>
+            <span>{t.zoom}:</span>
             <input
               type="range"
               min={0.25}
@@ -2393,17 +2404,9 @@ function CanvasWorkspace() {
             className="footer-reset-btn"
             onClick={() => zoomTo(1, { duration: 160 })}
             onDoubleClick={() => fitView({ padding: 0.12, maxZoom: 1, duration: 200 })}
-            title="单击恢复 100% 锐利视图，双击适配全图"
+            title="单击恢复 100%，双击适配全图"
           >
-            {t.resetZoom}
-          </button>
-          <button
-            type="button"
-            className="footer-lang-btn"
-            onClick={toggleLocale}
-            title="Switch Language / 切换中英文"
-          >
-            {locale === 'zh' ? 'EN' : '中'}
+            Reset
           </button>
           <button
             type="button"

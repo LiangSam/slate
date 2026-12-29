@@ -559,8 +559,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func forwardCanvasAction(_ sender: NSMenuItem) {
-        guard let action = sender.representedObject as? String,
-              let doc = NSDocumentController.shared.currentDocument as? CanvasDocument else { return }
+        guard let action = sender.representedObject as? String else { return }
+        // 语言切换广播到所有打开的 Slate 窗口
+        if action == "lang-zh" || action == "lang-en" {
+            for doc in NSDocumentController.shared.documents {
+                (doc as? CanvasDocument)?.sendMenuAction(action)
+            }
+            return
+        }
+        guard let doc = NSDocumentController.shared.currentDocument as? CanvasDocument else { return }
         doc.sendMenuAction(action)
     }
 
@@ -571,6 +578,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "关于 Slate", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        let langMenuItem = NSMenuItem(title: "语言 / Language", action: nil, keyEquivalent: "")
+        let langMenu = NSMenu(title: "语言 / Language")
+        let zhItem = langMenu.addItem(withTitle: "简体中文", action: #selector(forwardCanvasAction(_:)), keyEquivalent: "")
+        zhItem.representedObject = "lang-zh"
+        let enItem = langMenu.addItem(withTitle: "English", action: #selector(forwardCanvasAction(_:)), keyEquivalent: "")
+        enItem.representedObject = "lang-en"
+        langMenuItem.submenu = langMenu
+        appMenu.addItem(langMenuItem)
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "隐藏 Slate", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let hideOthers = appMenu.addItem(withTitle: "隐藏其他", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
