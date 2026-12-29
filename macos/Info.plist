@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>zh_CN</string>
+  <key>CFBundleDisplayName</key>
+  <string>Slate</string>
+  <key>CFBundleExecutable</key>
+  <string>Slate</string>
+  <key>CFBundleIconFile</key>
+  <string>icon</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.bob.slate</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>Slate</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>0.3.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>13.0</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSPrincipalClass</key>
+  <string>NSApplication</string>
+
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.bob.slate.document</string>
+      <key>UTTypeDescription</key>
+      <string>Slate Canvas Document</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.png</string>
+        <string>public.image</string>
+        <string>public.data</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>slate</string>
+        </array>
+        <key>public.mime-type</key>
+        <string>image/png</string>
+      </dict>
+    </dict>
+  </array>
+
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Slate Canvas</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Owner</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.bob.slate.document</string>
+      </array>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>slate</string>
+      </array>
+      <key>NSDocumentClass</key>
+      <string>Slate_CanvasDocument</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Scapple Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>scap</string>
+        <string>scapflow</string>
+      </array>
+      <key>NSDocumentClass</key>
+      <string>Slate_CanvasDocument</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>SVG Canvas</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.svg-image</string>
+      </array>
+      <key>NSDocumentClass</key>
+      <string>Slate_CanvasDocument</string>
+    </dict>
+  </array>
+</dict>
+</plist>

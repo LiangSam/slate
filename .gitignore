@@ -1,0 +1,9 @@
+node_modules/
+dist/
+macos/build/
+src-tauri/target/
+examples/
+public/大模型探究.scapflow.svg
+.DS_Store
+*.log
+*.tsbuildinfo
