@@ -1520,3 +1520,119 @@ button:focus-visible {
     color: var(--ink);
   }
 }
+
+/* ===== 空白画布克制空状态 + 最近打开列表 ===== */
+.empty-canvas-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  z-index: 10;
+  padding: 24px;
+}
+
+.empty-canvas-hint {
+  font-size: 13px;
+  color: var(--ink-faint);
+  letter-spacing: 0.01em;
+}
+
+.empty-canvas-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.empty-action-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .empty-action-btn:hover {
+    background: #ffffff;
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+}
+
+.empty-recent-box {
+  pointer-events: auto;
+  margin-top: 8px;
+  width: 320px;
+  max-width: 90vw;
+  padding: 10px 8px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(29, 28, 26, 0.08);
+}
+
+.empty-recent-title {
+  padding: 0 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  letter-spacing: 0.03em;
+}
+
+.empty-recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.empty-recent-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.empty-recent-icon {
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+
+.empty-recent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-recent-folder {
+  font-size: 11px;
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .empty-recent-item:hover {
+    background: rgba(59, 110, 165, 0.09);
+    color: var(--accent-strong);
+  }
+}

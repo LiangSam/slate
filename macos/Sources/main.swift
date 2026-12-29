@@ -346,10 +346,29 @@ final class CanvasDocument: NSDocument, WKScriptMessageHandler, WKNavigationDele
     private func handleWebReady() {
         guard !isWebReady else { return }
         isWebReady = true
+        pushRecentFiles()
         if pendingLoad != nil {
             deliverPendingLoad()
         } else {
             webView?.evaluateJavaScript("window.__scapflowNativeReceive?.({ type: 'init-blank', title: \(jsonLiteral(self.displayName ?? "未命名画布")) })", completionHandler: nil)
+        }
+    }
+
+    private func pushRecentFiles() {
+        let urls = NSDocumentController.shared.recentDocumentURLs.filter {
+            FileManager.default.fileExists(atPath: $0.path)
+        }.prefix(6)
+        let items: [[String: String]] = urls.map { url in
+            [
+                "name": url.lastPathComponent,
+                "path": url.path,
+                "folder": url.deletingLastPathComponent().lastPathComponent
+            ]
+        }
+        let payload: [String: Any] = ["type": "recent-files", "files": items]
+        if let data = try? JSONSerialization.data(withJSONObject: payload),
+           let json = String(data: data, encoding: .utf8) {
+            webView?.evaluateJavaScript("window.__scapflowNativeReceive?.(\(json))", completionHandler: nil)
         }
     }
 
@@ -390,6 +409,20 @@ final class CanvasDocument: NSDocument, WKScriptMessageHandler, WKNavigationDele
             pickVaultFolder()
         case "read-md":
             handleReadMd(body: body)
+        case "open-recent":
+            if let path = body["path"] as? String {
+                let url = URL(fileURLWithPath: path)
+                let shouldCloseBlank = (self.fileURL == nil && !self.isDocumentEdited)
+                NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, _ in
+                    if shouldCloseBlank {
+                        DispatchQueue.main.async {
+                            self.close()
+                        }
+                    }
+                }
+            }
+        case "trigger-open-dialog":
+            NSDocumentController.shared.openDocument(nil)
         case "open-external":
             if let urlStr = body["url"] as? String, let url = URL(string: urlStr) {
                 NSWorkspace.shared.open(url)
@@ -530,11 +563,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
 
-        // 2. File Menu (原生 NSDocument 全套生命周期)
+        // 2. File Menu (原生 NSDocument 全套生命周期 + 打开最近使用的文件)
         let fileMenuItem = NSMenuItem()
         let fileMenu = NSMenu(title: "文件")
         fileMenu.addItem(withTitle: "新建", action: #selector(NSDocumentController.newDocument(_:)), keyEquivalent: "n")
         fileMenu.addItem(withTitle: "打开...", action: #selector(NSDocumentController.openDocument(_:)), keyEquivalent: "o")
+
+        let recentMenuItem = NSMenuItem(title: "打开最近使用的文件", action: nil, keyEquivalent: "")
+        let recentMenu = NSMenu(title: "打开最近使用的文件")
+        recentMenu.perform(Selector(("_setMenuName:")), with: "NSRecentDocumentsMenu")
+        recentMenu.addItem(withTitle: "清除菜单", action: #selector(NSDocumentController.clearRecentDocuments(_:)), keyEquivalent: "")
+        recentMenuItem.submenu = recentMenu
+        fileMenu.addItem(recentMenuItem)
+
         fileMenu.addItem(.separator())
         fileMenu.addItem(withTitle: "关闭", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         fileMenu.addItem(withTitle: "保存", action: #selector(NSDocument.save(_:)), keyEquivalent: "s")

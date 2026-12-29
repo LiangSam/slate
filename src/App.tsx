@@ -144,6 +144,7 @@ function CanvasWorkspace() {
   const [vaultOpen, setVaultOpen] = useState(false);
   const [vaultName, setVaultName] = useState('');
   const [vaultFiles, setVaultFiles] = useState<VaultFileEntry[]>([]);
+  const [recentFiles, setRecentFiles] = useState<Array<{ name: string; path: string; folder: string }>>([]);
   const [isSpacePanning, setIsSpacePanning] = useState(false);
   const [titlePopoverOpen, setTitlePopoverOpen] = useState(false);
   const [titleNameDraft, setTitleNameDraft] = useState('');
@@ -1743,7 +1744,10 @@ function CanvasWorkspace() {
 
     win.__scapflowNativeReceive = (msg) => {
       const type = msg.type as string;
-      if (type === 'init-blank') {
+      if (type === 'recent-files') {
+        const list = (msg.files as Array<{ name: string; path: string; folder: string }>) ?? [];
+        setRecentFiles(list);
+      } else if (type === 'init-blank') {
         const title = (msg.title as string) || '未命名画布';
         nativeDirtyReadyRef.current = false;
         const blank = createBlankWorkspace(title);
@@ -2145,6 +2149,53 @@ function CanvasWorkspace() {
               );
             })}
           </nav>
+        )}
+
+        {/* 空白画布时的极简克制引导 + 最近打开列表（外层透传鼠标事件，不影响任意处双击新建） */}
+        {currentBoard.nodes.length === 0 && (
+          <div className="empty-canvas-overlay">
+            <div className="empty-canvas-hint">双击任意处新建便签 · 或拖入 .slate / .scap / .md 文件</div>
+            <div className="empty-canvas-actions">
+              <button
+                type="button"
+                className="empty-action-btn"
+                onClick={() => {
+                  if (nativeMac) postNativeMac({ type: 'trigger-open-dialog' });
+                  else handleTriggerOpenFile();
+                }}
+              >
+                打开文件 (⌘O)
+              </button>
+              <button
+                type="button"
+                className="empty-action-btn"
+                onClick={() => setVaultOpen(true)}
+              >
+                挂载本地笔记库
+              </button>
+            </div>
+            {recentFiles.length > 0 && (
+              <div className="empty-recent-box">
+                <div className="empty-recent-title">最近打开</div>
+                <ul className="empty-recent-list">
+                  {recentFiles.map((item) => (
+                    <li key={item.path}>
+                      <button
+                        type="button"
+                        className="empty-recent-item"
+                        onClick={() => postNativeMac({ type: 'open-recent', path: item.path })}
+                        title={item.path}
+                      >
+                        <FileText size={13} className="empty-recent-icon" aria-hidden="true" />
+                        <span className="empty-recent-name">{item.name}</span>
+                        <span className="empty-recent-folder">{item.folder}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
 
         <VaultDrawer
